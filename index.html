@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAFIA - Diamond Edition</title>
+<style>
+  :root {
+    --black: #0a0a0c;
+    --panel: #16161c;
+    --panel2: #20202a;
+    --red: #cd1430;
+    --blue: #286eeb;
+    --text: #e8e8ee;
+    --gray: #8a8a99;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--black);
+    color: var(--text);
+    font-family: "Segoe UI", Arial, sans-serif;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 24px;
+    border-bottom: 2px solid var(--red);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 2.2rem;
+    color: var(--red);
+    letter-spacing: 4px;
+    line-height: 1;
+  }
+  header p { margin: 4px 0 0; color: var(--blue); font-style: italic; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    background: var(--panel);
+    padding: 14px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+  label { color: var(--text); }
+  input, button {
+    font: inherit;
+    border-radius: 6px;
+  }
+  input[type=number], input[type=text] {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid #3a3a4c;
+    padding: 8px 10px;
+    width: 100%;
+  }
+  input[type=number] { width: 70px; }
+  input:focus { outline: 2px solid var(--blue); }
+  button {
+    background: var(--red);
+    color: #fff;
+    border: 1px solid var(--blue);
+    padding: 10px 20px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  button:hover { filter: brightness(1.2); }
+  button.blue { background: var(--blue); border-color: var(--red); }
+  button.dark { background: var(--panel2); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .hidden { display: none; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    background: var(--red);
+    color: #fff;
+    text-align: left;
+    padding: 10px;
+  }
+  td { padding: 6px; border-bottom: 1px solid #2a2a38; background: var(--panel); }
+  tr:nth-child(even) td { background: var(--panel2); }
+  #gameTable tbody tr { cursor: pointer; }
+  #gameTable tbody tr.selected td { background: var(--blue); color: #fff; }
+  #gameTable tbody tr.dead td { text-decoration: line-through; background: #121216; }
+  #gameTable tbody tr.dead.mafia td { color: var(--red); }
+  #gameTable tbody tr.dead.civilian td { color: var(--blue); }
+  #log {
+    background: var(--panel);
+    border-radius: 8px;
+    padding: 14px;
+    margin-top: 16px;
+    height: 220px;
+    overflow-y: auto;
+    font-family: Consolas, monospace;
+    font-size: .95rem;
+  }
+  #log div { margin-bottom: 4px; }
+  .stats { margin-left: auto; font-weight: bold; }
+  .hint { color: var(--gray); margin-top: 8px; font-size: .9rem; }
+
+  /* Popup dialog */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.8);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 10;
+  }
+  .dialog {
+    background: var(--panel);
+    border: 2px solid var(--red);
+    border-radius: 10px;
+    padding: 24px;
+    max-width: 420px;
+    width: 90%;
+    text-align: center;
+  }
+  .dialog h2 { margin-top: 0; color: var(--red); }
+  .dialog .row { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="64" height="64" viewBox="0 0 100 100" aria-label="Diamond logo">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#cd1430"/>
+        <stop offset="1" stop-color="#5a000f"/>
+      </linearGradient>
+    </defs>
+    <polygon points="50,4 96,50 50,96 4,50" fill="url(#g)" stroke="#286eeb" stroke-width="4"/>
+    <polygon points="50,28 72,50 50,72 28,50" fill="#0a0a0c" stroke="#286eeb" stroke-width="3"/>
+  </svg>
+  <div>
+    <h1>MAFIA</h1>
+    <p>a game of lies &amp; survival</p>
+  </div>
+</header>
+
+<main>
+  <!-- SETUP SCREEN -->
+  <section id="setup">
+    <div class="bar">
+      <label>Number of players:
+        <input type="number" id="playerCount" min="4" max="20" value="8">
+      </label>
+      <label>Mafia members:
+        <input type="number" id="mafiaCount" min="1" max="3" value="2">
+      </label>
+      <button id="startBtn">START GAME</button>
+    </div>
+    <div class="table-wrap">
+      <table id="setupTable">
+        <thead>
+          <tr><th>#</th><th>Name</th><th>Age</th><th>Occupation</th><th>Notes / Background</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="hint">Type each player's details. Names must be unique.</p>
+  </section>
+
+  <!-- GAME SCREEN -->
+  <section id="game" class="hidden">
+    <div class="bar">
+      <button class="blue" id="revealBtn">REVEAL ROLE</button>
+      <button id="killBtn">KILL SELECTED</button>
+      <button class="dark" id="newBtn">NEW GAME</button>
+      <span class="stats" id="stats"></span>
+    </div>
+    <div class="table-wrap">
+      <table id="gameTable">
+        <thead>
+          <tr><th>Name</th><th>Age</th><th>Occupation</th><th>Notes</th><th>Status</th><th>State</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="hint">Click a player to select them.</p>
+    <div id="log"></div>
+  </section>
+</main>
+
+<div id="overlay" class="overlay hidden">
+  <div class="dialog">
+    <h2 id="dlgTitle"></h2>
+    <p id="dlgText"></p>
+    <div class="row" id="dlgButtons"></div>
+  </div>
+</div>
+
+<script>
+  // ---------- State ----------
+  let players = [];
+  let selected = -1;
+  let gameOver = false;
+
+  const $ = id => document.getElementById(id);
+  const rand = n => Math.floor(Math.random() * n);
+
+  // ---------- Setup screen ----------
+  function syncRows() {
+    const n = Math.max(4, Math.min(20, parseInt($("playerCount").value) || 4));
+    const body = $("setupTable").tBodies[0];
+    while (body.rows.length < n) {
+      const i = body.rows.length + 1;
+      const tr = body.insertRow();
+      tr.innerHTML =
+        `<td>${i}</td>
+         <td><input type="text" placeholder="Name"></td>
+         <td><input type="text" placeholder="Age"></td>
+         <td><input type="text" placeholder="Occupation"></td>
+         <td><input type="text" placeholder="Notes"></td>`;
+    }
+    while (body.rows.length > n) body.deleteRow(body.rows.length - 1);
+
+    const maxMafia = Math.max(1, Math.floor((n - 1) / 2));
+    const m = $("mafiaCount");
+    m.max = maxMafia;
+    m.value = Math.min(Math.max(1, Math.floor(n / 4)), maxMafia);
+  }
+  $("playerCount").addEventListener("input", syncRows);
+  syncRows();
+
+  $("startBtn").addEventListener("click", () => {
+    const rows = [...$("setupTable").tBodies[0].rows];
+    players = [];
+    for (let i = 0; i < rows.length; i++) {
+      const v = [...rows[i].querySelectorAll("input")].map(x => x.value.trim());
+      if (!v[0]) { return showDialog("Missing name", `Player ${i + 1} needs a name.`); }
+      players.push({ name: v[0], age: v[1], job: v[2], notes: v[3],
+                     role: "Civilian", alive: true, status: "Healthy" });
+    }
+    const names = players.map(p => p.name.toLowerCase());
+    if (new Set(names).size !== names.length)
+      return showDialog("Duplicate names", "Every player needs a unique name.");
+
+    let mafia = parseInt($("mafiaCount").value) || 1;
+    mafia = Math.max(1, Math.min(mafia, Math.floor((players.length - 1) / 2)));
+    shuffle([...players]).slice(0, mafia).forEach(p => p.role = "Mafia");
+
+    gameOver = false;
+    selected = -1;
+    $("killBtn").disabled = false;
+    $("log").innerHTML = "";
+    addLog(`The night falls over the city... ${players.length} players, ${mafia} hide a dark secret.`, "var(--blue)");
+    addLog("Pass the device around and use 'Reveal Role' so each player can check their role in private.", "var(--gray)");
+
+    $("setup").classList.add("hidden");
+    $("game").classList.remove("hidden");
+    render();
+  });
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = rand(i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // ---------- Game screen ----------
+  function render() {
+    const body = $("gameTable").tBodies[0];
+    body.innerHTML = "";
+    players.forEach((p, i) => {
+      const tr = body.insertRow();
+      if (i === selected) tr.classList.add("selected");
+      if (!p.alive) tr.classList.add("dead", p.role.toLowerCase());
+      const state = p.alive ? "ALIVE" : `DEAD (${p.role})`;
+      [p.name, p.age, p.job, p.notes, p.alive ? p.status : "-", state].forEach(txt => {
+        tr.insertCell().textContent = txt;
+      });
+      tr.addEventListener("click", () => { selected = i; render(); });
+    });
+    const civ = players.filter(p => p.alive && p.role === "Civilian").length;
+    const maf = players.filter(p => p.alive && p.role === "Mafia").length;
+    $("stats").textContent = `Alive: ${civ + maf}  |  Mafia left: ${maf}`;
+  }
+
+  function addLog(text, color) {
+    const d = document.createElement("div");
+    d.textContent = text;
+    d.style.color = color || "var(--text)";
+    $("log").appendChild(d);
+    $("log").scrollTop = $("log").scrollHeight;
+  }
+
+  function pickPlayer() {
+    if (selected < 0) {
+      showDialog("No selection", "Click a player in the table first.");
+      return null;
+    }
+    return players[selected];
+  }
+
+  $("revealBtn").addEventListener("click", () => {
+    const p = pickPlayer(); if (!p) return;
+    showDialog("Private role check",
+      `Only ${p.name} should look at the screen! Show the role now?`,
+      [
+        { label: "Show", cls: "blue", fn: () => {
+            const mafia = p.role === "Mafia";
+            showDialog("Your role",
+              mafia ? `${p.name}, you are MAFIA. Eliminate the civilians without being caught.`
+                    : `${p.name}, you are a CIVILIAN. Find the mafia before it's too late.`);
+        }},
+        { label: "Cancel", cls: "dark" }
+      ]);
+  });
+
+  $("killBtn").addEventListener("click", () => {
+    if (gameOver) return;
+    const p = pickPlayer(); if (!p) return;
+    if (!p.alive) return showDialog("Already dead", `${p.name} is already dead.`);
+    showDialog("Confirm kill", `Eliminate ${p.name}?`, [
+      { label: "Yes, kill", fn: () => kill(p) },
+      { label: "Cancel", cls: "dark" }
+    ]);
+  });
+
+  $("newBtn").addEventListener("click", () => {
+    $("game").classList.add("hidden");
+    $("setup").classList.remove("hidden");
+  });
+
+  // ---------- Kill + random consequences ----------
+  const alive = () => players.filter(p => p.alive);
+  function randomAlive(filter) {
+    const list = alive().filter(filter || (() => true));
+    return list.length ? list[rand(list.length)] : null;
+  }
+
+  function kill(p) {
+    p.alive = false;
+    p.status = "-";
+    addLog("");
+    addLog(`>> ${p.name} has been killed. They were a ${p.role.toUpperCase()}!`,
+           p.role === "Mafia" ? "var(--red)" : "var(--blue)");
+    if (!checkWin()) {
+      p.role === "Civilian" ? civilianConsequence(p) : mafiaConsequence(p);
+      checkWin();
+    }
+    render();
+  }
+
+  function setStatus(filter, status, msg, color) {
+    const t = randomAlive(filter);
+    if (!t) return;
+    t.status = status;
+    addLog("[CONSEQUENCE] " + msg.replace("{n}", t.name), color);
+  }
+
+  function civilianConsequence(victim) {
+    const orange = "orange";
+    const options = [
+      () => setStatus(null, "Silenced", "Panic spreads! {n} is too scared to speak (SILENCED next round).", orange),
+      () => setStatus(p => p.role === "Civilian", "Cleared", "A witness swears {n} is innocent. {n} is CLEARED of suspicion.", "lightgreen"),
+      () => setStatus(null, "Injured", "A riot breaks out in the streets. {n} is INJURED.", orange),
+      () => setStatus(null, "Blackmailed", "The mafia leaves a threatening letter. {n} is BLACKMAILED (cannot vote next round).", "var(--red)"),
+      () => addLog("[CONSEQUENCE] A curfew is declared. No one leaves town tonight, but nothing else happens.", "var(--gray)"),
+      () => setStatus(null, "Suspect", `${victim.name} left a note naming {n}. They are now a SUSPECT.`, "var(--blue)")
+    ];
+    options[rand(options.length)]();
+  }
+
+  function mafiaConsequence(victim) {
+    const options = [
+      () => setStatus(null, "Injured", "The gang retaliates! {n} is INJURED.", "var(--red)"),
+      () => setStatus(p => p.role === "Mafia", "Suspect", `${victim.name} whispers a name with their last breath... {n} is now a SUSPECT.`, "var(--blue)"),
+      () => { alive().forEach(p => p.status = "Healthy");
+              addLog("[CONSEQUENCE] The town celebrates! All statuses are reset to HEALTHY.", "lightgreen"); },
+      () => setStatus(p => p.role === "Civilian", "Armed", "A hidden stash of weapons is found. {n} is now ARMED.", "orange"),
+      () => setStatus(p => p.role === "Mafia", "Wanted", "A betrayal! {n} is now WANTED by the police.", "var(--blue)"),
+      () => setStatus(null, "Silenced", "Chaos in the underworld. {n} is SILENCED.", "orange")
+    ];
+    options[rand(options.length)]();
+  }
+
+  function checkWin() {
+    const civ = players.filter(p => p.alive && p.role === "Civilian").length;
+    const maf = players.filter(p => p.alive && p.role === "Mafia").length;
+    if (maf === 0) { endGame("CIVILIANS WIN! The mafia has been wiped out.", "var(--blue)"); return true; }
+    if (maf >= civ) { endGame("MAFIA WINS! The city belongs to them now.", "var(--red)"); return true; }
+    return false;
+  }
+
+  function endGame(msg, color) {
+    gameOver = true;
+    $("killBtn").disabled = true;
+    addLog("");
+    addLog("=== " + msg + " ===", color);
+    render();
+    showDialog("Game Over", msg);
+  }
+
+  // ---------- Dialog ----------
+  function showDialog(title, text, buttons) {
+    $("dlgTitle").textContent = title;
+    $("dlgText").textContent = text;
+    const row = $("dlgButtons");
+    row.innerHTML = "";
+    (buttons || [{ label: "OK" }]).forEach(b => {
+      const btn = document.createElement("button");
+      btn.textContent = b.label;
+      if (b.cls) btn.className = b.cls;
+      btn.addEventListener("click", () => {
+        $("overlay").classList.add("hidden");
+        if (b.fn) b.fn();
+      });
+      row.appendChild(btn);
+    });
+    $("overlay").classList.remove("hidden");
+  }
+</script>
+</body>
+</html>
