@@ -3,285 +3,569 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MAFIA - Diamond Edition</title>
+<title>VYRAQTH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --black: #0a0a0c;
-    --panel: #16161c;
-    --panel2: #20202a;
-    --red: #cd1430;
-    --blue: #286eeb;
-    --text: #e8e8ee;
-    --gray: #8a8a99;
+    --bg: #04040a;
+    --red: #ff1744;
+    --red-d: #7a0018;
+    --blue: #2f7bff;
+    --ice: #8bbcff;
+    --text: #e8eeff;
+    --dim: #7e89ad;
+    --glass: rgba(12, 14, 30, .66);
+    --line: rgba(110, 130, 255, .22);
   }
   * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
   body {
-    margin: 0;
-    background: var(--black);
+    background: var(--bg);
     color: var(--text);
-    font-family: "Segoe UI", Arial, sans-serif;
+    font-family: "Rajdhani", "Segoe UI", Arial, sans-serif;
+    font-size: 17px;
+    overflow-x: hidden;
   }
-  header {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 14px 24px;
-    border-bottom: 2px solid var(--red);
-  }
-  header h1 {
-    margin: 0;
-    font-size: 2.2rem;
-    color: var(--red);
-    letter-spacing: 4px;
-    line-height: 1;
-  }
-  header p { margin: 4px 0 0; color: var(--blue); font-style: italic; }
-  main { max-width: 1000px; margin: 0 auto; padding: 20px; }
-  .bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px;
-    align-items: center;
-    background: var(--panel);
-    padding: 14px;
-    border-radius: 8px;
-    margin-bottom: 16px;
-  }
-  label { color: var(--text); }
-  input, button {
-    font: inherit;
-    border-radius: 6px;
-  }
-  input[type=number], input[type=text] {
-    background: var(--panel2);
-    color: var(--text);
-    border: 1px solid #3a3a4c;
-    padding: 8px 10px;
-    width: 100%;
-  }
-  input[type=number] { width: 70px; }
-  input:focus { outline: 2px solid var(--blue); }
-  button {
-    background: var(--red);
-    color: #fff;
-    border: 1px solid var(--blue);
-    padding: 10px 20px;
-    font-weight: bold;
-    cursor: pointer;
-  }
-  button:hover { filter: brightness(1.2); }
-  button.blue { background: var(--blue); border-color: var(--red); }
-  button.dark { background: var(--panel2); }
-  button:disabled { opacity: .4; cursor: not-allowed; }
-  .hidden { display: none !important; }
-  .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; }
-  th {
-    background: var(--red);
-    color: #fff;
-    text-align: left;
-    padding: 10px;
-  }
-  td { padding: 6px; border-bottom: 1px solid #2a2a38; background: var(--panel); }
-  tr:nth-child(even) td { background: var(--panel2); }
-  #gameTable tbody tr { cursor: pointer; }
-  #gameTable tbody tr.selected td { background: var(--blue); color: #fff; }
-  #gameTable tbody tr.dead td { text-decoration: line-through; background: #121216; }
-  #gameTable tbody tr.dead.mafia td { color: var(--red); }
-  #gameTable tbody tr.dead.civilian td { color: var(--blue); }
-  #log {
-    background: var(--panel);
-    border-radius: 8px;
-    padding: 14px;
-    margin-top: 16px;
-    height: 220px;
-    overflow-y: auto;
-    font-family: Consolas, monospace;
-    font-size: .95rem;
-  }
-  #log div { margin-bottom: 4px; }
-  .stats { margin-left: auto; font-weight: bold; }
-  .hint { color: var(--gray); margin-top: 8px; font-size: .9rem; }
+  h1, h2, h3, .orb { font-family: "Orbitron", "Segoe UI", sans-serif; }
 
-  /* Popup dialog */
-  .overlay {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,.8);
-    display: flex; align-items: center; justify-content: center;
-    z-index: 10;
+  /* ---------- Decorative layers (never block clicks) ---------- */
+  #stars { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .tint, .scan { position: fixed; inset: 0; pointer-events: none; }
+  .tint { z-index: 1; transition: background 1.2s; }
+  body[data-phase="night"] .tint { background: radial-gradient(circle at 50% 110%, rgba(255,23,68,.16), transparent 60%); }
+  body[data-phase="day"]   .tint { background: radial-gradient(circle at 50% -10%, rgba(47,123,255,.24), transparent 60%); }
+  .scan {
+    z-index: 50;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px);
+    mix-blend-mode: overlay;
   }
-  .dialog {
-    background: var(--panel);
-    border: 2px solid var(--red);
-    border-radius: 10px;
-    padding: 24px;
-    max-width: 420px;
-    width: 90%;
-    text-align: center;
+
+  /* ---------- Layout ---------- */
+  header, main { position: relative; z-index: 2; }
+  header {
+    display: flex; align-items: center; gap: 18px;
+    padding: 14px 28px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(4,4,10,.9), rgba(4,4,10,.4));
+    backdrop-filter: blur(8px);
   }
-  .dialog h2 { margin-top: 0; color: var(--red); }
-  .dialog .row { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
+  .logo { width: 70px; height: 70px; filter: drop-shadow(0 0 12px rgba(255,23,68,.7)); }
+  .logo .spin { transform-origin: 50% 50%; animation: spin 14s linear infinite; }
+  .logo .pulse { animation: pulse 2.4s ease-in-out infinite; transform-origin: 50% 50%; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 50% { opacity: .35; transform: scale(.85); } }
+
+  .title { position: relative; font-size: 2.5rem; font-weight: 900; letter-spacing: 10px; margin: 0; color: var(--red);
+           text-shadow: 0 0 18px rgba(255,23,68,.7); line-height: 1; }
+  .title::before, .title::after { content: attr(data-text); position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; }
+  .title::before { color: var(--blue); animation: glitch1 3s infinite steps(1); clip-path: inset(0 0 60% 0); }
+  .title::after  { color: #fff; opacity: .6; animation: glitch2 3.4s infinite steps(1); clip-path: inset(60% 0 0 0); }
+  @keyframes glitch1 { 0%,92%,100% { transform: translate(0); } 93% { transform: translate(-4px,1px); } 96% { transform: translate(4px,-1px); } }
+  @keyframes glitch2 { 0%,90%,100% { transform: translate(0); } 91% { transform: translate(4px,2px); } 95% { transform: translate(-3px,-2px); } }
+  .tag { margin: 6px 0 0; color: var(--ice); letter-spacing: 3px; font-size: .85rem; text-transform: uppercase; }
+  .spacer { flex: 1; }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 22px; }
+  .is-hidden { display: none !important; }
+
+  .glass {
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 40px rgba(0,0,0,.5), inset 0 0 30px rgba(47,123,255,.05);
+  }
+
+  /* ---------- Buttons ---------- */
+  .btn {
+    position: relative; overflow: hidden;
+    font-family: "Orbitron", sans-serif; font-weight: 700; font-size: .82rem; letter-spacing: 2px;
+    color: #fff; background: linear-gradient(135deg, var(--red), var(--red-d));
+    border: 1px solid rgba(255,255,255,.18);
+    padding: 13px 22px; cursor: pointer; border-radius: 10px;
+    box-shadow: 0 0 18px rgba(255,23,68,.35);
+    transition: transform .15s, box-shadow .2s, filter .2s;
+  }
+  .btn::after { content: ""; position: absolute; top: 0; left: -80%; width: 50%; height: 100%;
+                background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); transform: skewX(-20deg); }
+  .btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.03); box-shadow: 0 0 30px rgba(255,23,68,.7); }
+  .btn:hover:not(:disabled)::after { left: 130%; transition: left .6s; }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+  .btn.blue { background: linear-gradient(135deg, var(--blue), #123c99); box-shadow: 0 0 18px rgba(47,123,255,.4); }
+  .btn.blue:hover:not(:disabled) { box-shadow: 0 0 30px rgba(47,123,255,.8); }
+  .btn.ghost { background: rgba(255,255,255,.05); box-shadow: none; }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+
+  /* ---------- Setup ---------- */
+  .setup-hud { padding: 22px; display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: end; margin-bottom: 22px; }
+  .ctrl label { display: flex; justify-content: space-between; font-family: "Orbitron"; font-size: .75rem; letter-spacing: 2px; color: var(--ice); margin-bottom: 10px; }
+  .ctrl label b { color: #fff; font-size: 1.3rem; text-shadow: 0 0 12px var(--blue); }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 6px; background: linear-gradient(90deg, var(--blue), var(--red)); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; background: #fff; transform: rotate(45deg); border-radius: 3px; box-shadow: 0 0 14px var(--red); cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 18px; height: 18px; background: #fff; border-radius: 3px; border: none; box-shadow: 0 0 14px var(--red); cursor: pointer; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .setup-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+  .scard { padding: 16px; animation: rise .5s both; position: relative; }
+  .scard .num { position: absolute; top: 10px; right: 14px; font-family: "Orbitron"; color: var(--red); font-size: .8rem; letter-spacing: 2px; }
+  .scard.shake { animation: shake .4s; border-color: var(--red); box-shadow: 0 0 30px rgba(255,23,68,.6); }
+  .field { margin-bottom: 9px; }
+  .field input {
+    width: 100%; font: inherit; color: var(--text);
+    background: rgba(0,0,0,.45); border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 12px; transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+  .field input::placeholder { color: #4e5878; }
+  .field input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 14px rgba(47,123,255,.6); background: rgba(10,20,50,.6); }
+  @keyframes rise { from { opacity: 0; transform: translateY(20px) scale(.97); } }
+  @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+
+  /* ---------- Game ---------- */
+  .game { display: grid; grid-template-columns: 1fr 340px; gap: 22px; align-items: start; }
+  @media (max-width: 960px) { .game { grid-template-columns: 1fr; } }
+  .pgrid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); }
+
+  .pcard {
+    position: relative; padding: 16px; cursor: pointer; overflow: hidden;
+    transition: transform .15s ease-out, border-color .25s, box-shadow .25s;
+    transform-style: preserve-3d; animation: rise .45s both;
+  }
+  .pcard:hover { border-color: var(--blue); box-shadow: 0 0 26px rgba(47,123,255,.45), 0 10px 40px rgba(0,0,0,.5); }
+  .pcard.sel { border-color: var(--red); box-shadow: 0 0 34px rgba(255,23,68,.75), inset 0 0 28px rgba(255,23,68,.18); }
+  .pcard.sel::before { content: "TARGET LOCKED"; position: absolute; top: 8px; right: 10px; font-family: "Orbitron"; font-size: .55rem; letter-spacing: 2px; color: var(--red); animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .avatar { width: 54px; height: 54px; margin-bottom: 10px; display: grid; place-items: center; position: relative; }
+  .avatar svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .avatar span { position: relative; font-family: "Orbitron"; font-weight: 900; font-size: 1.1rem; }
+  .pname { font-family: "Orbitron"; font-weight: 700; font-size: 1rem; letter-spacing: 1px; margin: 0 0 2px; word-break: break-word; }
+  .meta { color: var(--ice); font-size: .92rem; }
+  .notes { color: var(--dim); font-size: .9rem; margin: 6px 0 10px; min-height: 1.2em; }
+  .chip { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: .78rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+          border: 1px solid var(--line); background: rgba(47,123,255,.12); }
+  .chip.Injured, .chip.Blackmailed, .chip.Wanted { background: rgba(255,23,68,.18); border-color: var(--red); color: #ff8aa3; }
+  .chip.Cleared { background: rgba(0,255,150,.12); border-color: #00e08a; color: #6dffc1; }
+  .chip.Armed, .chip.Silenced { background: rgba(255,170,0,.14); border-color: #ffb300; color: #ffd36b; }
+  .chip.Suspect { background: rgba(47,123,255,.25); border-color: var(--blue); color: var(--ice); }
+
+  .pcard.dead { cursor: default; filter: grayscale(.85) brightness(.55); }
+  .pcard.dead .stamp { display: block; }
+  .stamp { display: none; position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%) rotate(-14deg);
+           font-family: "Orbitron"; font-weight: 900; font-size: 1.5rem; letter-spacing: 4px; padding: 4px 14px; border: 3px solid; border-radius: 6px; }
+  .pcard.dead.mafia .stamp { color: var(--red); border-color: var(--red); text-shadow: 0 0 14px var(--red); }
+  .pcard.dead.civilian .stamp { color: var(--blue); border-color: var(--blue); text-shadow: 0 0 14px var(--blue); }
+  .pcard.just-died { animation: died .9s; }
+  @keyframes died { 0% { filter: brightness(4); transform: scale(1.1); } 100% { filter: grayscale(.85) brightness(.55); transform: scale(1); } }
+
+  .side { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 12px; }
+  .panel { padding: 18px; }
+  .panel h3 { margin: 0 0 12px; font-size: .75rem; letter-spacing: 3px; color: var(--ice); }
+  .phase { text-align: center; }
+  .phase .big { font-family: "Orbitron"; font-weight: 900; font-size: 1.7rem; letter-spacing: 6px; }
+  body[data-phase="night"] .phase .big { color: var(--red); text-shadow: 0 0 20px var(--red); }
+  body[data-phase="day"] .phase .big { color: var(--ice); text-shadow: 0 0 20px var(--blue); }
+  .power { height: 14px; border-radius: 10px; overflow: hidden; display: flex; background: #000; border: 1px solid var(--line); margin: 10px 0 6px; }
+  .power .civ { background: linear-gradient(90deg, #123c99, var(--blue)); transition: width .8s; }
+  .power .maf { background: linear-gradient(90deg, var(--red), var(--red-d)); transition: width .8s; }
+  .legend { display: flex; justify-content: space-between; font-size: .85rem; color: var(--dim); }
+  .btncol { display: grid; gap: 10px; }
+  #log { height: 240px; overflow-y: auto; font-size: .92rem; line-height: 1.35; padding-right: 6px; }
+  #log div { padding: 4px 0; border-bottom: 1px dashed rgba(255,255,255,.06); animation: rise .3s both; }
+  #log::-webkit-scrollbar { width: 6px; } #log::-webkit-scrollbar-thumb { background: var(--red-d); border-radius: 6px; }
+
+  /* ---------- Modal ---------- */
+  .modal { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; background: rgba(0,0,10,.82); backdrop-filter: blur(6px); }
+  .modal.show { display: flex; }
+  .dialog { width: min(92%, 460px); padding: 30px; text-align: center; border: 1px solid var(--red); border-radius: 18px;
+            background: linear-gradient(160deg, rgba(20,10,30,.95), rgba(8,10,28,.95)); box-shadow: 0 0 60px rgba(255,23,68,.35); animation: pop .35s both; }
+  .dialog.blue { border-color: var(--blue); box-shadow: 0 0 60px rgba(47,123,255,.4); }
+  @keyframes pop { from { opacity: 0; transform: scale(.8) translateY(30px); } }
+  .dialog h2 { margin: 0 0 12px; color: var(--red); letter-spacing: 4px; font-size: 1.3rem; }
+  .dialog.blue h2 { color: var(--ice); }
+  .dialog p { color: var(--text); margin: 0 0 16px; }
+  .dlg-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+  .holdpad {
+    user-select: none; touch-action: none; cursor: pointer; margin: 6px auto 0;
+    width: 100%; padding: 26px 10px; border-radius: 14px; border: 2px dashed var(--blue);
+    font-family: "Orbitron"; font-weight: 700; letter-spacing: 3px; color: var(--ice); transition: all .2s;
+  }
+  .holdpad.active.mafia { border: 2px solid var(--red); color: #fff; background: rgba(255,23,68,.25); box-shadow: 0 0 40px var(--red); }
+  .holdpad.active.civilian { border: 2px solid var(--blue); color: #fff; background: rgba(47,123,255,.25); box-shadow: 0 0 40px var(--blue); }
+
+  /* ---------- Banner ---------- */
+  #banner { position: fixed; z-index: 90; left: 50%; top: 90px; transform: translate(-50%,-30px); opacity: 0; pointer-events: none;
+            width: min(92%, 620px); text-align: center; padding: 16px 22px; border-radius: 14px;
+            background: rgba(6,6,16,.92); border: 1px solid var(--c, var(--red)); box-shadow: 0 0 40px var(--c, var(--red)); transition: all .4s; }
+  #banner.show { opacity: 1; transform: translate(-50%,0); }
+  #banner h4 { margin: 0 0 4px; font-family: "Orbitron"; letter-spacing: 4px; font-size: .8rem; color: var(--c, var(--red)); }
+  #banner p { margin: 0; font-size: 1.05rem; }
+
+  body.shake main, body.shake header { animation: shake .5s; }
+  footer { position: relative; z-index: 2; text-align: center; color: var(--dim); font-size: .8rem; letter-spacing: 3px; padding: 26px 0; }
 </style>
 </head>
-<body>
+<body data-phase="night">
+
+<canvas id="stars"></canvas>
+<div class="tint"></div>
+<div class="scan"></div>
 
 <header>
-  <svg width="64" height="64" viewBox="0 0 100 100" aria-label="Diamond logo">
+  <svg class="logo" viewBox="0 0 100 100" aria-label="VYRAQTH diamond logo">
     <defs>
-      <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#cd1430"/>
-        <stop offset="1" stop-color="#5a000f"/>
+      <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ff1744"/><stop offset="1" stop-color="#5a0014"/>
       </linearGradient>
     </defs>
-    <polygon points="50,4 96,50 50,96 4,50" fill="url(#g)" stroke="#286eeb" stroke-width="4"/>
-    <polygon points="50,28 72,50 50,72 28,50" fill="#0a0a0c" stroke="#286eeb" stroke-width="3"/>
+    <polygon points="50,3 97,50 50,97 3,50" fill="url(#lg)" stroke="#2f7bff" stroke-width="3"/>
+    <g class="spin">
+      <polygon points="50,20 80,50 50,80 20,50" fill="none" stroke="#8bbcff" stroke-width="2" stroke-dasharray="6 4"/>
+    </g>
+    <polygon class="pulse" points="50,34 66,50 50,66 34,50" fill="#04040a" stroke="#2f7bff" stroke-width="2.5"/>
   </svg>
   <div>
-    <h1>MAFIA</h1>
-    <p>a game of lies &amp; survival</p>
+    <h1 class="title" data-text="VYRAQTH">VYRAQTH</h1>
+    <p class="tag">// Trust no one. Survive the night.</p>
   </div>
+  <div class="spacer"></div>
+  <button class="btn ghost" id="soundBtn" title="Toggle sound">SOUND: ON</button>
 </header>
 
 <main>
-  <!-- SETUP SCREEN -->
+  <!-- ================= SETUP ================= -->
   <section id="setup">
-    <div class="bar">
-      <label>Number of players:
-        <input type="number" id="playerCount" min="4" max="20" value="8">
-      </label>
-      <label>Mafia members:
-        <input type="number" id="mafiaCount" min="1" max="3" value="2">
-      </label>
-      <button id="startBtn">START GAME</button>
+    <div class="glass setup-hud">
+      <div class="ctrl">
+        <label>PLAYERS <b id="pcVal">8</b></label>
+        <input type="range" id="playerCount" min="4" max="20" value="8">
+      </div>
+      <div class="ctrl">
+        <label>MAFIA <b id="mcVal">2</b></label>
+        <input type="range" id="mafiaCount" min="1" max="3" value="2">
+      </div>
+      <div class="actions">
+        <button class="btn blue" id="autoBtn">AUTO-FILL</button>
+        <button class="btn" id="startBtn">START GAME</button>
+      </div>
     </div>
-    <div class="table-wrap">
-      <table id="setupTable">
-        <thead>
-          <tr><th>#</th><th>Name</th><th>Age</th><th>Occupation</th><th>Notes / Background</th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <p class="hint">Type each player's details. Names must be unique.</p>
+    <div class="setup-grid" id="setupGrid"></div>
   </section>
 
-  <!-- GAME SCREEN -->
-  <section id="game" class="hidden">
-    <div class="bar">
-      <button class="blue" id="revealBtn">REVEAL ROLE</button>
-      <button id="killBtn">KILL SELECTED</button>
-      <button class="dark" id="newBtn">NEW GAME</button>
-      <span class="stats" id="stats"></span>
+  <!-- ================= GAME ================= -->
+  <section id="game" class="is-hidden">
+    <div class="game">
+      <div class="pgrid" id="pgrid"></div>
+
+      <aside class="side">
+        <div class="glass panel phase">
+          <h3>CURRENT PHASE</h3>
+          <div class="big" id="phaseTxt">NIGHT 1</div>
+          <div class="power"><div class="civ" id="civBar"></div><div class="maf" id="mafBar"></div></div>
+          <div class="legend"><span id="civTxt"></span><span id="mafTxt"></span></div>
+        </div>
+
+        <div class="glass panel">
+          <h3>COMMAND</h3>
+          <div class="btncol">
+            <button class="btn blue" id="revealBtn">REVEAL ROLE</button>
+            <button class="btn" id="killBtn">ELIMINATE TARGET</button>
+            <button class="btn blue" id="spinBtn">FATE ROULETTE</button>
+            <button class="btn ghost" id="phaseBtn">SWITCH PHASE</button>
+            <button class="btn ghost" id="newBtn">NEW GAME</button>
+          </div>
+        </div>
+
+        <div class="glass panel">
+          <h3>EVENT LOG</h3>
+          <div id="log"></div>
+        </div>
+      </aside>
     </div>
-    <div class="table-wrap">
-      <table id="gameTable">
-        <thead>
-          <tr><th>Name</th><th>Age</th><th>Occupation</th><th>Notes</th><th>Status</th><th>State</th></tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <p class="hint">Click a player to select them.</p>
-    <div id="log"></div>
   </section>
 </main>
 
-<div id="overlay" class="overlay hidden">
-  <div class="dialog">
-    <h2 id="dlgTitle"></h2>
-    <p id="dlgText"></p>
-    <div class="row" id="dlgButtons"></div>
+<footer>VYRAQTH &middot; PASS THE SCREEN &middot; KEEP YOUR SECRETS</footer>
+
+<div id="banner"><h4 id="bTitle"></h4><p id="bText"></p></div>
+
+<div class="modal" id="modal">
+  <div class="dialog" id="dialog">
+    <h2 id="mTitle"></h2>
+    <p id="mText"></p>
+    <div id="mExtra"></div>
+    <div class="dlg-btns" id="mBtns"></div>
   </div>
 </div>
 
 <script>
-  // ---------- State ----------
-  let players = [];
-  let selected = -1;
-  let gameOver = false;
-
+(() => {
+  // ====================== HELPERS ======================
   const $ = id => document.getElementById(id);
   const rand = n => Math.floor(Math.random() * n);
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const RED = "#ff1744", BLUE = "#2f7bff";
 
-  // ---------- Setup screen ----------
-  function syncRows() {
-    const n = Math.max(4, Math.min(20, parseInt($("playerCount").value) || 4));
-    const body = $("setupTable").tBodies[0];
-    while (body.rows.length < n) {
-      const i = body.rows.length + 1;
-      const tr = body.insertRow();
-      tr.innerHTML =
-        `<td>${i}</td>
-         <td><input type="text" placeholder="Name"></td>
-         <td><input type="text" placeholder="Age"></td>
-         <td><input type="text" placeholder="Occupation"></td>
-         <td><input type="text" placeholder="Notes"></td>`;
-    }
-    while (body.rows.length > n) body.deleteRow(body.rows.length - 1);
-
-    const maxMafia = Math.max(1, Math.floor((n - 1) / 2));
-    const m = $("mafiaCount");
-    m.max = maxMafia;
-    m.value = Math.min(Math.max(1, Math.floor(n / 4)), maxMafia);
+  // ====================== SOUND ======================
+  let audioCtx = null, soundOn = true;
+  function tone(freq, dur = 0.12, type = "sine", vol = 0.06, slide = 0) {
+    if (!soundOn) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = audioCtx.currentTime;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur);
+    } catch (e) {}
   }
-  $("playerCount").addEventListener("input", syncRows);
-  syncRows();
-
-  $("startBtn").addEventListener("click", () => {
-    const rows = [...$("setupTable").tBodies[0].rows];
-    players = [];
-    for (let i = 0; i < rows.length; i++) {
-      const v = [...rows[i].querySelectorAll("input")].map(x => x.value.trim());
-      if (!v[0]) { return showDialog("Missing name", `Player ${i + 1} needs a name.`); }
-      players.push({ name: v[0], age: v[1], job: v[2], notes: v[3],
-                     role: "Civilian", alive: true, status: "Healthy" });
-    }
-    const names = players.map(p => p.name.toLowerCase());
-    if (new Set(names).size !== names.length)
-      return showDialog("Duplicate names", "Every player needs a unique name.");
-
-    let mafia = parseInt($("mafiaCount").value) || 1;
-    mafia = Math.max(1, Math.min(mafia, Math.floor((players.length - 1) / 2)));
-    shuffle([...players]).slice(0, mafia).forEach(p => p.role = "Mafia");
-
-    gameOver = false;
-    selected = -1;
-    $("killBtn").disabled = false;
-    $("log").innerHTML = "";
-    addLog(`The night falls over the city... ${players.length} players, ${mafia} hide a dark secret.`, "var(--blue)");
-    addLog("Pass the device around and use 'Reveal Role' so each player can check their role in private.", "var(--gray)");
-
-    $("setup").classList.add("hidden");
-    $("game").classList.remove("hidden");
-    render();
+  const sfx = {
+    click: () => tone(620, .07, "square", .03),
+    tick:  () => tone(900, .04, "square", .025),
+    kill:  () => { tone(220, .5, "sawtooth", .08, -180); setTimeout(() => tone(90, .6, "square", .07, -50), 120); },
+    event: () => { tone(500, .1, "triangle", .06); setTimeout(() => tone(750, .15, "triangle", .06), 110); },
+    win:   () => [440, 554, 659, 880].forEach((f, i) => setTimeout(() => tone(f, .25, "triangle", .07), i * 130)),
+    deny:  () => tone(150, .25, "sawtooth", .06)
+  };
+  $("soundBtn").addEventListener("click", () => {
+    soundOn = !soundOn;
+    $("soundBtn").textContent = "SOUND: " + (soundOn ? "ON" : "OFF");
+    sfx.click();
   });
 
-  function shuffle(a) {
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = rand(i + 1);
-      [a[i], a[j]] = [a[j], a[i]];
+  // ====================== STARFIELD + PARTICLES ======================
+  const cv = $("stars"), cx = cv.getContext("2d");
+  let W = 0, H = 0, stars = [], parts = [], mx = 0, my = 0;
+  function resize() {
+    W = cv.width = window.innerWidth; H = cv.height = window.innerHeight;
+    stars = Array.from({ length: 170 }, () => ({
+      x: Math.random() * W, y: Math.random() * H, z: Math.random() * 0.9 + 0.1,
+      c: Math.random() < 0.18 ? RED : (Math.random() < 0.4 ? BLUE : "#ffffff")
+    }));
+  }
+  window.addEventListener("resize", resize); resize();
+  window.addEventListener("mousemove", e => { mx = (e.clientX / W - .5); my = (e.clientY / H - .5); });
+
+  function burst(x, y, color, n = 70) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = Math.random() * 7 + 1.5;
+      parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, c: color, r: Math.random() * 3 + 1 });
     }
-    return a;
+  }
+  function frame() {
+    cx.clearRect(0, 0, W, H);
+    for (const s of stars) {
+      s.y += s.z * 0.25; if (s.y > H) { s.y = 0; s.x = Math.random() * W; }
+      const px = s.x + mx * 40 * s.z, py = s.y + my * 40 * s.z;
+      cx.globalAlpha = 0.35 + s.z * 0.65;
+      cx.fillStyle = s.c;
+      cx.fillRect(px, py, s.z * 2.2, s.z * 2.2);
+    }
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.vx *= 0.985; p.life -= 0.016;
+      if (p.life <= 0) { parts.splice(i, 1); continue; }
+      cx.globalAlpha = p.life; cx.fillStyle = p.c;
+      cx.shadowBlur = 12; cx.shadowColor = p.c;
+      cx.beginPath(); cx.moveTo(p.x, p.y - p.r * 2); cx.lineTo(p.x + p.r * 1.4, p.y); cx.lineTo(p.x, p.y + p.r * 2); cx.lineTo(p.x - p.r * 1.4, p.y); cx.closePath(); cx.fill();
+      cx.shadowBlur = 0;
+    }
+    cx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+  frame();
+
+  // ====================== BANNER + MODAL ======================
+  let bannerTimer = null;
+  function banner(title, text, color) {
+    const b = $("banner");
+    b.style.setProperty("--c", color || RED);
+    $("bTitle").textContent = title; $("bText").textContent = text;
+    b.classList.add("show");
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => b.classList.remove("show"), 3600);
+  }
+  function openModal({ title, text, buttons, extra, blue }) {
+    $("mTitle").textContent = title;
+    $("mText").textContent = text || "";
+    $("dialog").className = "dialog" + (blue ? " blue" : "");
+    const ex = $("mExtra"); ex.innerHTML = "";
+    if (extra) ex.appendChild(extra);
+    const row = $("mBtns"); row.innerHTML = "";
+    (buttons || [{ label: "OK" }]).forEach(b => {
+      const btn = document.createElement("button");
+      btn.className = "btn " + (b.cls || "");
+      btn.textContent = b.label;
+      btn.addEventListener("click", () => { sfx.click(); closeModal(); if (b.fn) b.fn(); });
+      row.appendChild(btn);
+    });
+    $("modal").classList.add("show");
+  }
+  function closeModal() { $("modal").classList.remove("show"); }
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+  // ====================== SETUP SCREEN ======================
+  const NAMES = ["Nyx Valen","Kael Voss","Rhea Drake","Orion Blaze","Lyra Cross","Zane Mercer","Vex Aurelio","Sable Quinn","Jax Holloway","Mira Stroud","Dante Wren","Echo Marlowe","Kira Locke","Silas Thorne","Nova Reyes","Rex Calder","Iris Vale","Talon Frost","Zara Knox","Cade Sterling","Luna Ashby","Ryker Dane","Onyx Mallory","Vesper Lane"];
+  const JOBS  = ["Bartender","Detective","Doctor","Journalist","Banker","Chef","Mechanic","Professor","Pilot","Lawyer","Priest","Hacker","Taxi Driver","Artist","Nurse","Security Guard","Pianist","Librarian"];
+  const NOTES = ["Always seems nervous","Knows too much","Loves late-night walks","Has a hidden past","Never trusts anyone","Owes a lot of money","Speaks in riddles","Carries a strange key"];
+
+  let setupData = Array.from({ length: 8 }, () => ({ name: "", age: "", job: "", notes: "" }));
+
+  function renderSetup() {
+    const grid = $("setupGrid"); grid.innerHTML = "";
+    setupData.forEach((d, i) => {
+      const c = document.createElement("div");
+      c.className = "glass scard";
+      c.style.animationDelay = (i * 40) + "ms";
+      c.innerHTML = `<span class="num">P-${String(i + 1).padStart(2, "0")}</span>
+        <div class="field"><input data-k="name" type="text" placeholder="Name" maxlength="24"></div>
+        <div class="field"><input data-k="age" type="text" placeholder="Age" maxlength="3"></div>
+        <div class="field"><input data-k="job" type="text" placeholder="Occupation" maxlength="30"></div>
+        <div class="field"><input data-k="notes" type="text" placeholder="Notes / Background" maxlength="60"></div>`;
+      c.querySelectorAll("input").forEach(inp => {
+        inp.value = d[inp.dataset.k];
+        inp.addEventListener("input", () => { d[inp.dataset.k] = inp.value; });
+      });
+      grid.appendChild(c);
+    });
   }
 
-  // ---------- Game screen ----------
-  function render() {
-    const body = $("gameTable").tBodies[0];
-    body.innerHTML = "";
-    players.forEach((p, i) => {
-      const tr = body.insertRow();
-      if (i === selected) tr.classList.add("selected");
-      if (!p.alive) tr.classList.add("dead", p.role.toLowerCase());
-      const state = p.alive ? "ALIVE" : `DEAD (${p.role})`;
-      [p.name, p.age, p.job, p.notes, p.alive ? p.status : "-", state].forEach(txt => {
-        tr.insertCell().textContent = txt;
-      });
-      tr.addEventListener("click", () => { selected = i; render(); });
+  function syncCounts(fromPlayers) {
+    const n = parseInt($("playerCount").value);
+    $("pcVal").textContent = n;
+    while (setupData.length < n) setupData.push({ name: "", age: "", job: "", notes: "" });
+    if (setupData.length > n) setupData.length = n;
+    const m = $("mafiaCount");
+    const max = Math.max(1, Math.floor((n - 1) / 2));
+    m.max = max;
+    if (fromPlayers) m.value = Math.min(Math.max(1, Math.floor(n / 4)), max);
+    if (parseInt(m.value) > max) m.value = max;
+    $("mcVal").textContent = m.value;
+    if (fromPlayers) renderSetup();
+  }
+  $("playerCount").addEventListener("input", () => { sfx.tick(); syncCounts(true); });
+  $("mafiaCount").addEventListener("input", () => { sfx.tick(); syncCounts(false); });
+
+  $("autoBtn").addEventListener("click", () => {
+    sfx.event();
+    const names = shuffle([...NAMES]);
+    const used = new Set(setupData.map(d => d.name.trim().toLowerCase()).filter(Boolean));
+    setupData.forEach(d => {
+      if (!d.name.trim()) {
+        let nm; do { nm = names.pop() || ("Agent " + (rand(900) + 100)); } while (used.has(nm.toLowerCase()));
+        used.add(nm.toLowerCase()); d.name = nm;
+      }
+      if (!d.age.trim())   d.age = String(rand(40) + 18);
+      if (!d.job.trim())   d.job = JOBS[rand(JOBS.length)];
+      if (!d.notes.trim()) d.notes = NOTES[rand(NOTES.length)];
     });
+    renderSetup();
+  });
+
+  // ====================== GAME STATE ======================
+  let players = [], selected = -1, gameOver = false, round = 1, phase = "night", busy = false;
+
+  $("startBtn").addEventListener("click", () => {
+    const cards = [...document.querySelectorAll(".scard")];
+    const seen = new Set();
+    for (let i = 0; i < setupData.length; i++) {
+      const nm = setupData[i].name.trim();
+      const bad = !nm || seen.has(nm.toLowerCase());
+      if (bad) {
+        sfx.deny();
+        cards[i].classList.remove("shake"); void cards[i].offsetWidth; cards[i].classList.add("shake");
+        cards[i].scrollIntoView({ behavior: "smooth", block: "center" });
+        cards[i].querySelector("input").focus();
+        banner("ACCESS DENIED", !nm ? `Player ${i + 1} needs a name.` : `"${nm}" is used twice. Names must be unique.`, RED);
+        return;
+      }
+      seen.add(nm.toLowerCase());
+    }
+    players = setupData.map(d => ({ name: d.name.trim(), age: d.age.trim(), job: d.job.trim(), notes: d.notes.trim(), role: "Civilian", alive: true, status: "Healthy" }));
+    const mafia = parseInt($("mafiaCount").value);
+    shuffle([...players]).slice(0, mafia).forEach(p => p.role = "Mafia");
+
+    gameOver = false; selected = -1; round = 1; busy = false;
+    setPhase("night", true);
+    $("log").innerHTML = "";
+    ["killBtn", "spinBtn", "phaseBtn"].forEach(id => $(id).disabled = false);
+    addLog(`The city sleeps... ${players.length} players. ${mafia} of them are hiding a dark secret.`, BLUE);
+    addLog("Pass the device around: each player uses REVEAL ROLE in private.", "#7e89ad");
+
+    $("setup").classList.add("is-hidden");
+    $("game").classList.remove("is-hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    sfx.event();
+    renderGame();
+  });
+
+  // ====================== GAME RENDER ======================
+  const ICONS = { Healthy: "💠", Silenced: "🤐", Injured: "🩸", Blackmailed: "✉️", Cleared: "✅", Suspect: "🔍", Armed: "🗡️", Wanted: "🚨" };
+
+  function renderGame() {
+    const grid = $("pgrid"); grid.innerHTML = "";
+    players.forEach((p, i) => {
+      const c = document.createElement("div");
+      c.className = "glass pcard" + (i === selected ? " sel" : "") + (p.alive ? "" : " dead " + p.role.toLowerCase());
+      c.style.animationDelay = (i * 35) + "ms";
+      const initial = p.name.charAt(0).toUpperCase();
+      c.innerHTML = `
+        <div class="avatar">
+          <svg viewBox="0 0 100 100"><polygon points="50,4 96,50 50,96 4,50" fill="rgba(255,23,68,.12)" stroke="${p.alive ? BLUE : "#555"}" stroke-width="4"/></svg>
+          <span>${initial}</span>
+        </div>
+        <h4 class="pname"></h4>
+        <div class="meta"></div>
+        <div class="notes"></div>
+        ${p.alive ? `<span class="chip ${p.status}">${ICONS[p.status] || ""} ${p.status}</span>` : ""}
+        <div class="stamp">${p.role}</div>`;
+      c.querySelector(".pname").textContent = p.name;
+      c.querySelector(".meta").textContent = [p.age ? p.age + " yrs" : "", p.job].filter(Boolean).join(" · ") || "—";
+      c.querySelector(".notes").textContent = p.notes;
+
+      c.addEventListener("click", () => {
+        if (busy) return;
+        selected = (selected === i) ? -1 : i;
+        sfx.click(); renderGame();
+      });
+      c.addEventListener("mousemove", e => {
+        const r = c.getBoundingClientRect();
+        const rx = ((e.clientY - r.top) / r.height - .5) * -12;
+        const ry = ((e.clientX - r.left) / r.width - .5) * 12;
+        c.style.transform = `perspective(700px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
+      });
+      c.addEventListener("mouseleave", () => { c.style.transform = ""; });
+      grid.appendChild(c);
+    });
+
     const civ = players.filter(p => p.alive && p.role === "Civilian").length;
     const maf = players.filter(p => p.alive && p.role === "Mafia").length;
-    $("stats").textContent = `Alive: ${civ + maf}  |  Mafia left: ${maf}`;
+    const tot = Math.max(1, civ + maf);
+    $("civBar").style.width = (civ / tot * 100) + "%";
+    $("mafBar").style.width = (maf / tot * 100) + "%";
+    $("civTxt").textContent = `Civilians: ${civ}`;
+    $("mafTxt").textContent = `Mafia: ${maf}`;
   }
+
+  function setPhase(p, silent) {
+    phase = p;
+    document.body.dataset.phase = p;
+    $("phaseTxt").textContent = p.toUpperCase() + " " + round;
+    if (!silent) {
+      addLog(p === "night" ? `— NIGHT ${round} falls. The streets go silent. —` : `— DAY ${round} breaks. Time to accuse. —`, p === "night" ? RED : BLUE);
+      banner(p === "night" ? "NIGHT FALLS" : "DAWN BREAKS", p === "night" ? "The mafia stirs in the shadows..." : "Discuss, accuse, and vote.", p === "night" ? RED : BLUE);
+      sfx.event();
+    }
+  }
+  $("phaseBtn").addEventListener("click", () => {
+    if (gameOver || busy) return;
+    if (phase === "night") { setPhase("day"); }
+    else { round++; setPhase("night"); }
+  });
 
   function addLog(text, color) {
     const d = document.createElement("div");
@@ -291,132 +575,174 @@
     $("log").scrollTop = $("log").scrollHeight;
   }
 
-  function pickPlayer() {
-    if (selected < 0) {
-      showDialog("No selection", "Click a player in the table first.");
-      return null;
-    }
-    return players[selected];
+  // ====================== REVEAL ROLE (HOLD) ======================
+  $("revealBtn").addEventListener("click", () => {
+    if (selected < 0) { sfx.deny(); return banner("NO TARGET", "Click a player card first.", BLUE); }
+    const p = players[selected];
+    const pad = document.createElement("div");
+    pad.className = "holdpad";
+    pad.textContent = "HOLD TO REVEAL";
+    const show = () => {
+      pad.classList.add("active", p.role.toLowerCase());
+      pad.textContent = p.role === "Mafia" ? "◆ YOU ARE MAFIA ◆" : "◆ YOU ARE A CIVILIAN ◆";
+      tone(p.role === "Mafia" ? 160 : 520, .25, "triangle", .06);
+    };
+    const hide = () => { pad.classList.remove("active", "mafia", "civilian"); pad.textContent = "HOLD TO REVEAL"; };
+    pad.addEventListener("pointerdown", e => { e.preventDefault(); show(); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => pad.addEventListener(ev, hide));
+    openModal({
+      title: "PRIVATE ROLE CHECK",
+      text: `Only ${p.name} may look at the screen. Press and hold the pad below.`,
+      extra: pad, blue: true,
+      buttons: [{ label: "CLOSE", cls: "ghost" }]
+    });
+  });
+
+  // ====================== FATE ROULETTE ======================
+  $("spinBtn").addEventListener("click", () => {
+    if (gameOver || busy) return;
+    const alive = players.map((p, i) => i).filter(i => players[i].alive);
+    if (alive.length < 2) return;
+    busy = true;
+    ["killBtn", "spinBtn", "phaseBtn", "revealBtn"].forEach(id => $(id).disabled = true);
+    let delay = 60, ticks = 0, total = 22 + rand(10);
+    const step = () => {
+      selected = alive[rand(alive.length)];
+      renderGame(); sfx.tick();
+      ticks++;
+      if (ticks < total) { delay += 9; setTimeout(step, delay); }
+      else {
+        busy = false;
+        ["killBtn", "spinBtn", "phaseBtn", "revealBtn"].forEach(id => $(id).disabled = false);
+        sfx.event();
+        addLog(`Fate has chosen ${players[selected].name}.`, "#ffd36b");
+        banner("FATE HAS SPOKEN", `${players[selected].name} is in the spotlight.`, "#ffb300");
+      }
+    };
+    step();
+  });
+
+  // ====================== ELIMINATE ======================
+  $("killBtn").addEventListener("click", () => {
+    if (gameOver || busy) return;
+    if (selected < 0) { sfx.deny(); return banner("NO TARGET", "Click a player card first.", BLUE); }
+    const p = players[selected];
+    if (!p.alive) { sfx.deny(); return banner("ALREADY DEAD", `${p.name} is already gone.`, BLUE); }
+    openModal({
+      title: "CONFIRM ELIMINATION",
+      text: `Eliminate ${p.name}? This cannot be undone.`,
+      buttons: [{ label: "ELIMINATE", fn: () => kill(p) }, { label: "CANCEL", cls: "ghost" }]
+    });
+  });
+
+  const alivePlayers = () => players.filter(p => p.alive);
+  function pick(filter) {
+    const list = alivePlayers().filter(filter || (() => true));
+    return list.length ? list[rand(list.length)] : null;
+  }
+  function applyStatus(filter, status, msg, color) {
+    const t = pick(filter);
+    if (!t) return;
+    t.status = status;
+    const text = msg.replace(/\{n\}/g, t.name);
+    addLog("⚡ " + text, color);
+    banner("RANDOM CONSEQUENCE", text, color);
   }
 
-  $("revealBtn").addEventListener("click", () => {
-    const p = pickPlayer(); if (!p) return;
-    showDialog("Private role check",
-      `Only ${p.name} should look at the screen! Show the role now?`,
-      [
-        { label: "Show", cls: "blue", fn: () => {
-            const mafia = p.role === "Mafia";
-            showDialog("Your role",
-              mafia ? `${p.name}, you are MAFIA. Eliminate the civilians without being caught.`
-                    : `${p.name}, you are a CIVILIAN. Find the mafia before it's too late.`);
-        }},
-        { label: "Cancel", cls: "dark" }
-      ]);
-  });
+  function civilianEvent(v) {
+    const ev = [
+      () => applyStatus(null, "Silenced", "Panic spreads! {n} is too scared to speak (SILENCED next round).", "#ffb300"),
+      () => applyStatus(p => p.role === "Civilian", "Cleared", "A witness swears {n} is innocent. {n} is CLEARED of suspicion.", "#6dffc1"),
+      () => applyStatus(null, "Injured", "A riot erupts in the streets. {n} is INJURED.", "#ff8aa3"),
+      () => applyStatus(null, "Blackmailed", "A threatening letter arrives. {n} is BLACKMAILED (cannot vote next round).", RED),
+      () => { const t = "A curfew is declared. The city holds its breath, but nothing else happens."; addLog("⚡ " + t, "#7e89ad"); banner("RANDOM CONSEQUENCE", t, BLUE); },
+      () => applyStatus(null, "Suspect", `${v.name} left a note naming {n}. They are now a SUSPECT.`, BLUE)
+    ];
+    ev[rand(ev.length)]();
+  }
+  function mafiaEvent(v) {
+    const ev = [
+      () => applyStatus(null, "Injured", "The gang retaliates! {n} is INJURED.", RED),
+      () => applyStatus(p => p.role === "Mafia", "Suspect", `${v.name} whispers a name with their last breath... {n} is now a SUSPECT.`, BLUE),
+      () => { alivePlayers().forEach(p => p.status = "Healthy"); const t = "The town celebrates! Every status is reset to HEALTHY."; addLog("⚡ " + t, "#6dffc1"); banner("RANDOM CONSEQUENCE", t, "#00e08a"); },
+      () => applyStatus(p => p.role === "Civilian", "Armed", "A hidden weapons stash is found. {n} is now ARMED.", "#ffb300"),
+      () => applyStatus(p => p.role === "Mafia", "Wanted", "A betrayal! {n} is now WANTED by the police.", BLUE),
+      () => applyStatus(null, "Silenced", "Chaos in the underworld. {n} is SILENCED.", "#ffb300")
+    ];
+    ev[rand(ev.length)]();
+  }
 
-  $("killBtn").addEventListener("click", () => {
-    if (gameOver) return;
-    const p = pickPlayer(); if (!p) return;
-    if (!p.alive) return showDialog("Already dead", `${p.name} is already dead.`);
-    showDialog("Confirm kill", `Eliminate ${p.name}?`, [
-      { label: "Yes, kill", fn: () => kill(p) },
-      { label: "Cancel", cls: "dark" }
-    ]);
-  });
-
-  $("newBtn").addEventListener("click", () => {
-    $("game").classList.add("hidden");
-    $("setup").classList.remove("hidden");
-  });
-
-  // ---------- Kill + random consequences ----------
-  const alive = () => players.filter(p => p.alive);
-  function randomAlive(filter) {
-    const list = alive().filter(filter || (() => true));
-    return list.length ? list[rand(list.length)] : null;
+  function winner() {
+    const civ = players.filter(p => p.alive && p.role === "Civilian").length;
+    const maf = players.filter(p => p.alive && p.role === "Mafia").length;
+    if (maf === 0) return "civ";
+    if (maf >= civ) return "maf";
+    return null;
   }
 
   function kill(p) {
-    p.alive = false;
-    p.status = "-";
-    addLog("");
-    addLog(`>> ${p.name} has been killed. They were a ${p.role.toUpperCase()}!`,
-           p.role === "Mafia" ? "var(--red)" : "var(--blue)");
-    if (!checkWin()) {
-      p.role === "Civilian" ? civilianConsequence(p) : mafiaConsequence(p);
-      checkWin();
+    const idx = players.indexOf(p);
+    p.alive = false; p.status = "Dead";
+    selected = -1;
+    const color = p.role === "Mafia" ? RED : BLUE;
+    addLog("", null);
+    addLog(`☠ ${p.name} has been eliminated. They were ${p.role === "Mafia" ? "MAFIA" : "a CIVILIAN"}!`, color);
+    banner("ELIMINATED", `${p.name} was ${p.role === "Mafia" ? "MAFIA" : "a CIVILIAN"}.`, color);
+    sfx.kill();
+
+    let w = winner();
+    if (!w) { setTimeout(() => sfx.event(), 500); (p.role === "Civilian" ? civilianEvent : mafiaEvent)(p); w = winner(); }
+
+    renderGame();
+    const card = $("pgrid").children[idx];
+    if (card) {
+      card.classList.add("just-died");
+      const r = card.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height / 2, color, 90);
     }
-    render();
+    document.body.classList.add("shake");
+    setTimeout(() => document.body.classList.remove("shake"), 500);
+
+    if (w) setTimeout(() => endGame(w), 1300);
   }
 
-  function setStatus(filter, status, msg, color) {
-    const t = randomAlive(filter);
-    if (!t) return;
-    t.status = status;
-    addLog("[CONSEQUENCE] " + msg.replace("{n}", t.name), color);
-  }
-
-  function civilianConsequence(victim) {
-    const orange = "orange";
-    const options = [
-      () => setStatus(null, "Silenced", "Panic spreads! {n} is too scared to speak (SILENCED next round).", orange),
-      () => setStatus(p => p.role === "Civilian", "Cleared", "A witness swears {n} is innocent. {n} is CLEARED of suspicion.", "lightgreen"),
-      () => setStatus(null, "Injured", "A riot breaks out in the streets. {n} is INJURED.", orange),
-      () => setStatus(null, "Blackmailed", "The mafia leaves a threatening letter. {n} is BLACKMAILED (cannot vote next round).", "var(--red)"),
-      () => addLog("[CONSEQUENCE] A curfew is declared. No one leaves town tonight, but nothing else happens.", "var(--gray)"),
-      () => setStatus(null, "Suspect", `${victim.name} left a note naming {n}. They are now a SUSPECT.`, "var(--blue)")
-    ];
-    options[rand(options.length)]();
-  }
-
-  function mafiaConsequence(victim) {
-    const options = [
-      () => setStatus(null, "Injured", "The gang retaliates! {n} is INJURED.", "var(--red)"),
-      () => setStatus(p => p.role === "Mafia", "Suspect", `${victim.name} whispers a name with their last breath... {n} is now a SUSPECT.`, "var(--blue)"),
-      () => { alive().forEach(p => p.status = "Healthy");
-              addLog("[CONSEQUENCE] The town celebrates! All statuses are reset to HEALTHY.", "lightgreen"); },
-      () => setStatus(p => p.role === "Civilian", "Armed", "A hidden stash of weapons is found. {n} is now ARMED.", "orange"),
-      () => setStatus(p => p.role === "Mafia", "Wanted", "A betrayal! {n} is now WANTED by the police.", "var(--blue)"),
-      () => setStatus(null, "Silenced", "Chaos in the underworld. {n} is SILENCED.", "orange")
-    ];
-    options[rand(options.length)]();
-  }
-
-  function checkWin() {
-    const civ = players.filter(p => p.alive && p.role === "Civilian").length;
-    const maf = players.filter(p => p.alive && p.role === "Mafia").length;
-    if (maf === 0) { endGame("CIVILIANS WIN! The mafia has been wiped out.", "var(--blue)"); return true; }
-    if (maf >= civ) { endGame("MAFIA WINS! The city belongs to them now.", "var(--red)"); return true; }
-    return false;
-  }
-
-  function endGame(msg, color) {
+  function endGame(w) {
     gameOver = true;
-    $("killBtn").disabled = true;
-    addLog("");
-    addLog("=== " + msg + " ===", color);
-    render();
-    showDialog("Game Over", msg);
+    ["killBtn", "spinBtn", "phaseBtn"].forEach(id => $(id).disabled = true);
+    const civWin = w === "civ";
+    const msg = civWin ? "CIVILIANS WIN! The mafia has been wiped out." : "THE MAFIA WINS! The city belongs to them now.";
+    addLog("", null);
+    addLog("★ " + msg, civWin ? BLUE : RED);
+    // reveal every role
+    players.forEach(p => { if (p.alive) { p.status = p.role === "Mafia" ? "Wanted" : "Cleared"; } });
+    renderGame();
+    sfx.win();
+    for (let i = 0; i < 8; i++) setTimeout(() => burst(Math.random() * W, Math.random() * H * .6, civWin ? BLUE : RED, 80), i * 220);
+    openModal({
+      title: civWin ? "VICTORY" : "DEFEAT",
+      text: msg,
+      blue: civWin,
+      buttons: [{ label: "NEW GAME", fn: backToSetup }, { label: "VIEW BOARD", cls: "ghost" }]
+    });
   }
 
-  // ---------- Dialog ----------
-  function showDialog(title, text, buttons) {
-    $("dlgTitle").textContent = title;
-    $("dlgText").textContent = text;
-    const row = $("dlgButtons");
-    row.innerHTML = "";
-    (buttons || [{ label: "OK" }]).forEach(b => {
-      const btn = document.createElement("button");
-      btn.textContent = b.label;
-      if (b.cls) btn.className = b.cls;
-      btn.addEventListener("click", () => {
-        $("overlay").classList.add("hidden");
-        if (b.fn) b.fn();
-      });
-      row.appendChild(btn);
-    });
-    $("overlay").classList.remove("hidden");
+  function backToSetup() {
+    $("game").classList.add("is-hidden");
+    $("setup").classList.remove("is-hidden");
+    document.body.dataset.phase = "night";
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
+  $("newBtn").addEventListener("click", () => {
+    openModal({
+      title: "NEW GAME?",
+      text: "The current game will be lost.",
+      buttons: [{ label: "YES, RESTART", fn: backToSetup }, { label: "CANCEL", cls: "ghost" }]
+    });
+  });
+
+  // ====================== INIT ======================
+  syncCounts(true);
+})();
 </script>
 </body>
 </html>
